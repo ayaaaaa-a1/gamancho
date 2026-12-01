@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="ガマン帳">
+<meta name="theme-color" content="#0f5132">
+<title>ガマン帳 — タノマナイ＋タクラナイ</title>
+<style>
+  :root{
+    --bg:#f6f4ef; --card:#ffffff; --ink:#1d1d1b; --sub:#6b6a66; --line:#e6e2d9;
+    --save:#0f5132; --save-soft:#e3efe8; --food:#c2410c; --food-soft:#fdeee5;
+    --taxi:#a16207; --taxi-soft:#fdf5dc; --need:#15803d; --slip:#9ca3af; --r:18px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif}
+  .app{max-width:440px;margin:0 auto;min-height:100vh;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 150px)}
+  header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  header h1{font-size:17px;margin:0;letter-spacing:.02em}
+  header .month{font-size:13px;color:var(--sub)}
+  .seg{display:flex;background:#ebe7de;border-radius:12px;padding:3px;margin-bottom:14px}
+  .seg button{flex:1;border:0;background:transparent;padding:8px 0;font-size:14px;border-radius:10px;color:var(--sub);font-weight:600}
+  .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .card{background:var(--card);border-radius:var(--r);padding:18px;margin-bottom:12px;border:1px solid var(--line)}
+  .hero{text-align:center;padding:26px 18px 22px;background:var(--save);color:#fff;border:0}
+  .hero .lbl{font-size:13px;opacity:.85}
+  .hero .big{font-size:52px;font-weight:800;letter-spacing:-.02em;margin:6px 0 4px;font-variant-numeric:tabular-nums}
+  .hero .big small{font-size:26px;font-weight:700;margin-right:2px}
+  .hero .conv{font-size:15px;opacity:.95;min-height:20px;cursor:pointer}
+  .hero .month-line{font-size:12px;opacity:.75;margin-top:8px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+  .grid2 .card{margin:0;padding:14px 16px}
+  .k{font-size:12px;color:var(--sub)}
+  .v{font-size:24px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+  .v small{font-size:13px;font-weight:600;color:var(--sub);margin-left:2px}
+  .honest{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .honest .v{font-size:20px}
+  .wage{text-align:right}
+  .wage .v{color:var(--save)}
+  .quota-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0}
+  .quota-row + .quota-row{border-top:1px dashed var(--line)}
+  .dots{display:flex;gap:5px}
+  .dot{width:13px;height:13px;border-radius:50%;border:2px solid #d6d1c6}
+  .dot.used{background:#d6d1c6}
+  .dot.over{background:#dc2626;border-color:#dc2626}
+  .streak{margin-top:10px;font-size:14px;font-weight:600}
+  .streak .muted{font-weight:400;color:var(--sub);font-size:12px;display:block;margin-top:2px}
+  .tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:99px;font-weight:600}
+  .tag.food{background:var(--food-soft);color:var(--food)}
+  .tag.taxi{background:var(--taxi-soft);color:var(--taxi)}
+  .tag.need{background:#dcfce7;color:var(--need)}
+  .tag.slip{background:#f1f1f1;color:#6b7280}
+  .tag.skip{background:var(--save-soft);color:var(--save)}
+
+  /* bottom action bar */
+  .dock{position:fixed;left:0;right:0;bottom:0;background:linear-gradient(to top,var(--bg) 70%,rgba(246,244,239,0));
+    padding:18px 16px calc(env(safe-area-inset-bottom) + 10px)}
+  .dock-in{max-width:440px;margin:0 auto}
+  .quick{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+  .quick::-webkit-scrollbar{display:none}
+  .chip{flex:none;border:1px solid var(--line);background:#fff;border-radius:99px;padding:8px 12px;font-size:13px;font-weight:600;color:var(--ink)}
+  .chip .e{margin-right:4px}
+  .acts{display:grid;grid-template-columns:1.4fr 1fr;gap:10px}
+  .btn{border:0;border-radius:16px;padding:16px 10px;font-size:16px;font-weight:700}
+  .btn.skip{background:var(--save);color:#fff}
+  .btn.used{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .nav{display:flex;justify-content:center;gap:28px;margin-top:8px}
+  .nav button{border:0;background:none;font-size:12px;color:var(--sub);padding:4px}
+  .nav button.on{color:var(--ink);font-weight:700}
+
+  /* sheets */
+  .veil{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:flex-end;justify-content:center;z-index:20}
+  .veil.open{display:flex}
+  .sheet{background:#fff;width:100%;max-width:440px;border-radius:22px 22px 0 0;padding:20px 18px calc(env(safe-area-inset-bottom) + 18px);max-height:88vh;overflow:auto}
+  .sheet h2{font-size:18px;margin:0 0 4px}
+  .sheet p.hint{font-size:13px;color:var(--sub);margin:0 0 14px}
+  .catpick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+  .catpick button{border:2px solid var(--line);background:#fff;border-radius:14px;padding:12px;font-size:15px;font-weight:700}
+  .catpick button.on.food{border-color:var(--food);background:var(--food-soft)}
+  .catpick button.on.taxi{border-color:var(--taxi);background:var(--taxi-soft)}
+  .plist{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+  .pbtn{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line);background:#faf9f6;border-radius:14px;padding:13px 14px;font-size:15px;text-align:left}
+  .pbtn b{font-weight:700}
+  .pbtn span{font-size:12px;color:var(--sub)}
+  label.f{display:block;font-size:12px;color:var(--sub);margin:10px 0 4px}
+  input.i{width:100%;font-size:17px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:#faf9f6}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .reason{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+  .reason button{border:2px solid var(--line);background:#fff;border-radius:14px;padding:12px 8px;font-size:14px;font-weight:700;line-height:1.35}
+  .reason button small{display:block;font-weight:400;font-size:11px;color:var(--sub)}
+  .reason button.on.need{border-color:var(--need);background:#dcfce7}
+  .reason button.on.slip{border-color:#6b7280;background:#f3f4f6}
+  .full{width:100%;margin-top:14px}
+  .ghost{background:none;border:0;color:var(--sub);font-size:14px;width:100%;padding:12px;margin-top:4px}
+  .preview{background:var(--save-soft);color:var(--save);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:600;margin-top:12px}
+
+  /* history */
+  .hitem{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+  .hitem:last-child{border-bottom:0}
+  .hitem .t{font-size:15px;font-weight:600}
+  .hitem .d{font-size:12px;color:var(--sub);margin-top:3px}
+  .hitem .amt{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+  .hitem .del{border:0;background:none;color:#b91c1c;font-size:12px;padding:4px 0 0}
+  .empty{color:var(--sub);text-align:center;font-size:14px;padding:24px 0}
+
+  /* settings */
+  .srow{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+  .srow:last-child{border-bottom:0}
+  .srow input{width:90px;text-align:right;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:10px}
+  .sec-title{font-size:13px;color:var(--sub);margin:18px 4px 8px;font-weight:700}
+  .pedit{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+  .pedit:last-child{border-bottom:0}
+  .link{border:0;background:none;color:var(--save);font-weight:700;font-size:14px;padding:6px 0}
+  .danger{color:#b91c1c}
+
+  .toast{position:fixed;left:50%;bottom:170px;transform:translateX(-50%) translateY(20px);background:#1d1d1b;color:#fff;
+    padding:12px 16px;border-radius:14px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:30;display:flex;gap:12px;align-items:center;width:max-content;max-width:92vw;white-space:nowrap}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
+  .toast button{background:none;border:0;color:#86efac;font-weight:700;font-size:14px}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>ガマン帳</h1>
+    <span class="month" id="monthLbl"></span>
+  </header>
+
+  <!-- ===== HOME ===== -->
+  <section id="v-home">
+    <div class="seg" id="filterSeg">
+      <button data-f="all" class="on">合計</button>
+      <button data-f="food">🍔 タノマナイ</button>
+      <button data-f="taxi">🚕 タクラナイ</button>
+    </div>
+
+    <div class="card hero">
+      <div class="lbl" id="heroLbl">我慢したおかげで</div>
+      <div class="big"><small>¥</small><span id="heroAmt">0</span></div>
+      <div class="conv" id="heroConv" title="タップで切り替え"></div>
+      <div class="month-line" id="heroMonth"></div>
+    </div>
+
+    <div class="grid2">
+      <div class="card"><div class="k">我慢した回数</div><div class="v" id="kSkips">0<small>回</small></div></div>
+      <div class="card" id="cardWalk"><div class="k">歩いた距離</div><div class="v" id="kWalk">0<small>km</small></div><div class="k" id="kKcal" style="margin-top:2px"></div></div>
+    </div>
+
+    <div class="card honest" id="cardHonest">
+      <div>
+        <div class="k">余分にかかった時間</div>
+        <div class="v" id="kTime">0分</div>
+      </div>
+      <div class="wage">
+        <div class="k">時給にすると</div>
+        <div class="v" id="kWage">—</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="k" style="margin-bottom:4px">今月の「つい」枠 <span style="font-size:11px">（必要だった利用は数えません）</span></div>
+      <div id="quotaRows"></div>
+      <div class="streak" id="streak"></div>
+    </div>
+  </section>
+
+  <!-- ===== HISTORY ===== -->
+  <section id="v-hist" class="hidden">
+    <div class="card" id="histList"></div>
+  </section>
+
+  <!-- ===== SETTINGS ===== -->
+  <section id="v-set" class="hidden">
+    <div class="sec-title">いつもの（ワンタップ記録に出ます）</div>
+    <div class="card" id="presetList"></div>
+
+    <div class="sec-title">ルール</div>
+    <div class="card">
+      <div class="srow"><span>🍔 月の「つい」枠</span><input type="number" inputmode="numeric" id="sLimitFood" min="0"></div>
+      <div class="srow"><span>🚕 月の「つい」枠</span><input type="number" inputmode="numeric" id="sLimitTaxi" min="0"></div>
+      <div class="srow"><span>体重（kcalの目安用）</span><input type="number" inputmode="numeric" id="sWeight" min="20"></div>
+    </div>
+
+    <div class="sec-title">データ</div>
+    <div class="card">
+      <div class="srow"><span>この端末だけに保存されています</span></div>
+      <div class="srow"><button class="link" id="btnExport">バックアップを書き出す</button></div>
+      <div class="srow"><button class="link" id="btnImport">バックアップを読み込む</button><input type="file" id="fileImport" accept="application/json" class="hidden"></div>
+      <div class="srow"><button class="link danger" id="btnReset">すべて消去する</button></div>
+    </div>
+    <p style="font-size:12px;color:var(--sub);text-align:center;margin:18px 0">ガマン帳 試作版 v0.1</p>
+  </section>
+</div>
+
+<!-- ===== DOCK ===== -->
+<div class="dock">
+  <div class="dock-in">
+    <div class="quick" id="quick"></div>
+    <div class="acts">
+      <button class="btn skip" id="btnSkip">🙌 我慢した</button>
+      <button class="btn used" id="btnUsed">使った</button>
+    </div>
+    <div class="nav" id="nav">
+      <button data-v="home" class="on">ホーム</button>
+      <button data-v="hist">履歴</button>
+      <button data-v="set">設定</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SHEET: SKIP ===== -->
+<div class="veil" id="sheetSkip">
+  <div class="sheet">
+    <h2>🙌 何を我慢した？</h2>
+    <p class="hint">「いつもの」をタップすれば1秒で記録できます</p>
+    <div class="catpick" data-for="skip">
+      <button data-c="food" class="food">🍔 出前</button>
+      <button data-c="taxi" class="taxi">🚕 タクシー</button>
+    </div>
+    <div class="plist" id="skipPresets"></div>
+    <details id="skipCustomBox">
+      <summary style="font-size:14px;color:var(--sub);cursor:pointer">金額を入れて記録する</summary>
+      <label class="f">名前（任意）</label><input class="i" id="cName" placeholder="例：雨の日の駅まで">
+      <div class="row2">
+        <div><label class="f" id="cCostLbl">本来かかった額</label><input class="i" type="number" inputmode="numeric" id="cCost" placeholder="1200"></div>
+        <div><label class="f" id="cAltLbl">代わりにかかった額</label><input class="i" type="number" inputmode="numeric" id="cAlt" placeholder="0"></div>
+      </div>
+      <div class="row2">
+        <div><label class="f">余分にかかった時間（分）</label><input class="i" type="number" inputmode="numeric" id="cMin" placeholder="10"></div>
+        <div class="taxiOnly"><label class="f">歩いた距離（km）</label><input class="i" type="number" inputmode="decimal" step="0.1" id="cKm" placeholder="1.0"></div>
+      </div>
+      <div class="preview" id="cPreview">差額 ¥0 を記録します</div>
+      <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-top:10px"><input type="checkbox" id="cSave"> 「いつもの」に追加する</label>
+      <button class="btn skip full" id="cSubmit">記録する</button>
+    </details>
+    <button class="ghost" data-close>閉じる</button>
+  </div>
+</div>
+
+<!-- ===== SHEET: USED ===== -->
+<div class="veil" id="sheetUsed">
+  <div class="sheet">
+    <h2>使った日も記録しよう</h2>
+    <p class="hint">責めません。正直に残すほど数字が信用できるようになります</p>
+    <div class="catpick" data-for="used">
+      <button data-c="food" class="food">🍔 出前</button>
+      <button data-c="taxi" class="taxi">🚕 タクシー</button>
+    </div>
+    <div class="reason" id="reasonPick">
+      <button data-r="need" class="need">✅ 必要だった<small id="needEx">深夜・雨・体調・荷物</small></button>
+      <button data-r="slip" class="slip">😅 つい<small>次はいけるかも</small></button>
+    </div>
+    <label class="f">いくら使った？（任意）</label>
+    <input class="i" type="number" inputmode="numeric" id="uAmt" placeholder="1500">
+    <button class="btn skip full" id="uSubmit">記録する</button>
+    <button class="ghost" data-close>閉じる</button>
+  </div>
+</div>
+
+<!-- ===== SHEET: PRESET EDIT ===== -->
+<div class="veil" id="sheetPreset">
+  <div class="sheet">
+    <h2 id="peTitle">いつもを編集</h2>
+    <div class="catpick" data-for="preset">
+      <button data-c="food" class="food">🍔 出前</button>
+      <button data-c="taxi" class="taxi">🚕 タクシー</button>
+    </div>
+    <label class="f">名前</label><input class="i" id="pName" placeholder="例：家→駅">
+    <div class="row2">
+      <div><label class="f" id="pCostLbl">本来かかる額</label><input class="i" type="number" inputmode="numeric" id="pCost"></div>
+      <div><label class="f" id="pAltLbl">代わりの額</label><input class="i" type="number" inputmode="numeric" id="pAlt"></div>
+    </div>
+    <div class="row2">
+      <div><label class="f">余分な時間（分）</label><input class="i" type="number" inputmode="numeric" id="pMin"></div>
+      <div class="taxiOnly"><label class="f">歩く距離（km）</label><input class="i" type="number" inputmode="decimal" step="0.1" id="pKm"></div>
+    </div>
+    <p class="hint" style="margin-top:10px" id="pHelp"></p>
+    <button class="btn skip full" id="pSubmit">保存</button>
+    <button class="ghost danger" id="pDelete">この「いつもの」を削除</button>
+    <button class="ghost" data-close>閉じる</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo">取り消す</button></div>
+
+<script>
+(function(){
+  "use strict";
+  // ---------- storage (safe) ----------
+  const KEY = "gamancho.v1";
+  let memStore = null;
+  function load(){
+    try { const s = localStorage.getItem(KEY); if (s) return JSON.parse(s); } catch(e){}
+    return memStore ? JSON.parse(memStore) : null;
+  }
+  function save(){
+    const s = JSON.stringify(state);
+    try { localStorage.setItem(KEY, s); } catch(e){ memStore = s; }
+  }
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+
+  function defaults(){
+    return {
+      v:1,
+      presets:[
+        {id:uid(),cat:"food",name:"いつもの出前",cost:2200,alt:600,min:20,km:0},
+        {id:uid(),cat:"food",name:"夜食・ちょい頼み",cost:1600,alt:300,min:5,km:0},
+        {id:uid(),cat:"taxi",name:"家→駅",cost:1100,alt:0,min:10,km:1.2},
+        {id:uid(),cat:"taxi",name:"飲み会の帰り",cost:3500,alt:300,min:25,km:0.8}
+      ],
+      logs:[],
+      settings:{limitFood:4,limitTaxi:3,weight:60}
+    };
+  }
+  let state = load() || defaults();
+  if (!state.settings) state.settings = defaults().settings;
+
+  // ---------- helpers ----------
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const yen = n => Math.round(n).toLocaleString("ja-JP");
+  const CAT = {food:{emoji:"🍔",label:"出前"},taxi:{emoji:"🚕",label:"タクシー"}};
+  const now = () => new Date();
+  function monthKey(d){ return d.getFullYear()+"-"+(d.getMonth()+1); }
+  function weekStart(d){ const x=new Date(d); x.setHours(0,0,0,0); const wd=(x.getDay()+6)%7; x.setDate(x.getDate()-wd); return x.getTime(); }
+  const diff = l => Math.max(0,(+l.cost||0)-(+l.alt||0));
+  function fmtMin(m){ m=Math.round(m); if(m<60) return m+"分"; const h=Math.floor(m/60), r=m%60; return h+"時間"+(r? r+"分":""); }
+  function fmtDate(ts){ const d=new Date(ts); return (d.getMonth()+1)+"/"+d.getDate()+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); }
+
+  // 換算の品目（目安の価格）
+  const ITEMS = [
+    {n:"コンビニコーヒー",p:150,u:"杯",e:"☕"},
+    {n:"牛丼",p:500,u:"杯",e:"🍚"},
+    {n:"ラーメン",p:1000,u:"杯",e:"🍜"},
+    {n:"映画",p:2000,u:"本",e:"🎬"},
+    {n:"焼肉食べ放題",p:4000,u:"回",e:"🥩"},
+    {n:"温泉旅館一泊",p:20000,u:"泊",e:"♨️"}
+  ];
+  let convIdx = -1;
+  function conversion(amount, rotate){
+    const ok = ITEMS.filter(i => amount >= i.p);
+    if (!ok.length) return amount>0 ? "あと¥"+yen(ITEMS[0].p-amount)+"でコーヒー1杯分 ☕" : "最初の1回を記録してみよう";
+    // 大きすぎず小さすぎない（1〜30個）を優先
+    let pool = ok.filter(i => amount/i.p <= 30); if(!pool.length) pool = [ok[ok.length-1]];
+    if (rotate || convIdx<0 || convIdx>=pool.length) convIdx = rotate ? (convIdx+1)%pool.length : pool.length-1;
+    const it = pool[convIdx % pool.length];
+    return "= "+it.n+" "+Math.floor(amount/it.p)+it.u+"分 "+it.e;
+  }
+
+  // ---------- UI state ----------
+  let filter = "all";
+  let view = "home";
+  let skipCat = "taxi", usedCat = "taxi", usedReason = null, presetCat = "taxi", editingId = null;
+
+  // ---------- render ----------
+  function render(){
+    const d = now();
+    $("#monthLbl").textContent = d.getFullYear()+"年"+(d.getMonth()+1)+"月";
+    const logs = state.logs.filter(l => filter==="all" || l.cat===filter);
+    const skips = logs.filter(l => l.type==="skip");
+    const total = skips.reduce((a,l)=>a+diff(l),0);
+    const mk = monthKey(d);
+    const monthSkips = skips.filter(l => monthKey(new Date(l.ts))===mk);
+    const monthTotal = monthSkips.reduce((a,l)=>a+diff(l),0);
+
+    $("#heroLbl").textContent = filter==="food" ? "出前を我慢したおかげで" : filter==="taxi" ? "タクシーに乗らなかったおかげで" : "我慢したおかげで";
+    $("#heroAmt").textContent = yen(total);
+    $("#heroConv").textContent = conversion(total,false);
+    $("#heroMonth").textContent = "今月 +¥"+yen(monthTotal)+"（"+monthSkips.length+"回）";
+
+    $("#kSkips").innerHTML = skips.length+"<small>回</small>";
+    const km = skips.reduce((a,l)=>a+(+l.km||0),0);
+    $("#kWalk").innerHTML = km.toFixed(1)+"<small>km</small>";
+    $("#kKcal").textContent = km>0 ? "約"+yen(km*(+state.settings.weight||60))+"kcal（目安）" : "タクシー分から計算";
+    $("#cardWalk").classList.toggle("hidden", filter==="food");
+
+    const mins = skips.reduce((a,l)=>a+(+l.min||0),0);
+    $("#kTime").textContent = "+"+fmtMin(mins);
+    $("#kWage").textContent = mins>0 ? "¥"+yen(total/(mins/60)) : "—";
+
+    // quota
+    const cats = filter==="all" ? ["food","taxi"] : [filter];
+    $("#quotaRows").innerHTML = cats.map(c=>{
+      const lim = c==="food" ? +state.settings.limitFood : +state.settings.limitTaxi;
+      const used = state.logs.filter(l=>l.cat===c && l.type==="slip" && monthKey(new Date(l.ts))===mk).length;
+      const need = state.logs.filter(l=>l.cat===c && l.type==="need" && monthKey(new Date(l.ts))===mk).length;
+      let dots = "";
+      for(let i=0;i<Math.max(lim,used);i++) dots += '<span class="dot '+(i<used ? (i>=lim?"over":"used") : "")+'"></span>';
+      const left = lim-used;
+      return '<div class="quota-row"><div><span class="tag '+c+'">'+CAT[c].emoji+" "+CAT[c].label+'</span> <span class="k">'+
+        (left>=0 ? "残り"+left+"回" : (-left)+"回オーバー")+(need? " ・ 必要だった "+need+"回":"")+
+        '</span></div><div class="dots">'+(dots||'<span class="k">枠0</span>')+'</div></div>';
+    }).join("");
+
+    // weekly streak: 勝ち越し週（我慢 > つい）が何週続いているか。記録ゼロの週は止めない
+    const relevant = state.logs.filter(l => filter==="all" || l.cat===filter);
+    const byWeek = {};
+    relevant.forEach(l=>{ const w=weekStart(new Date(l.ts)); (byWeek[w]=byWeek[w]||{s:0,f:0}); if(l.type==="skip") byWeek[w].s++; if(l.type==="slip") byWeek[w].f++; });
+    const thisW = weekStart(d);
+    const cur = byWeek[thisW] || {s:0,f:0};
+    let streak = 0;
+    const weeks = Object.keys(byWeek).map(Number).filter(w=>w<thisW).sort((a,b)=>b-a);
+    for (const w of weeks){ const x=byWeek[w]; if (x.s > x.f) streak++; else break; }
+    const winning = cur.s > cur.f;
+    const total2 = streak + (winning?1:0);
+    let msg;
+    if (total2>0) msg = "🔥 勝ち越し "+total2+"週連続";
+    else msg = "今週から勝ち越しを始めよう";
+    $("#streak").innerHTML = msg + '<span class="muted">今週：我慢 '+cur.s+' ／ つい '+cur.f+(winning? " → 勝ち越し中":(cur.s===cur.f && cur.s>0 ? " → あと1回で勝ち越し":""))+"</span>";
+
+    renderQuick(); renderHistory(); renderSettings();
+  }
+
+  function presetsFor(c){ return state.presets.filter(p => c==="all" || p.cat===c); }
+  function presetSub(p){
+    return "差額¥"+yen(diff(p))+(p.min? " ・ +"+p.min+"分":"")+(p.cat==="taxi" && p.km? " ・ "+p.km+"km":"");
+  }
+  function renderQuick(){
+    const ps = presetsFor(filter);
+    $("#quick").innerHTML = ps.map(p=>'<button class="chip" data-p="'+p.id+'"><span class="e">'+CAT[p.cat].emoji+'</span>'+esc(p.name)+'</button>').join("") +
+      '<button class="chip" id="quickAdd">＋ いつもを追加</button>';
+  }
+  function renderHistory(){
+    const logs = [...state.logs].sort((a,b)=>b.ts-a.ts);
+    if (!logs.length){ $("#histList").innerHTML = '<div class="empty">まだ記録がありません</div>'; return; }
+    $("#histList").innerHTML = logs.map(l=>{
+      const tl = l.type==="skip" ? '<span class="tag skip">我慢</span>' : l.type==="need" ? '<span class="tag need">必要だった</span>' : '<span class="tag slip">つい</span>';
+      const amt = l.type==="skip" ? '<span style="color:var(--save)">+¥'+yen(diff(l))+'</span>' : (l.cost? '<span style="color:var(--sub)">¥'+yen(l.cost)+'</span>':'');
+      return '<div class="hitem"><div><div class="t">'+CAT[l.cat].emoji+" "+esc(l.name||CAT[l.cat].label)+" "+tl+'</div><div class="d">'+fmtDate(l.ts)+'</div></div>'+
+        '<div class="amt">'+amt+'<br><button class="del" data-del="'+l.id+'">削除</button></div></div>';
+    }).join("");
+  }
+  function renderSettings(){
+    $("#presetList").innerHTML = state.presets.map(p=>
+      '<div class="pedit"><div><div style="font-weight:600">'+CAT[p.cat].emoji+" "+esc(p.name)+'</div><div class="k">'+presetSub(p)+'</div></div><button class="link" data-edit="'+p.id+'">編集</button></div>'
+    ).join("") + '<div class="pedit"><button class="link" data-edit="new">＋ 追加する</button></div>';
+    $("#sLimitFood").value = state.settings.limitFood;
+    $("#sLimitTaxi").value = state.settings.limitTaxi;
+    $("#sWeight").value = state.settings.weight;
+  }
+  function esc(s){ return String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+  // ---------- actions ----------
+  let lastAdded = null, toastTimer = null;
+  function addLog(entry, msg){
+    const l = Object.assign({id:uid(), ts:Date.now()}, entry);
+    state.logs.push(l); save(); lastAdded = l.id; render();
+    toast(msg);
+  }
+  function logPreset(p){
+    addLog({cat:p.cat,type:"skip",name:p.name,cost:+p.cost||0,alt:+p.alt||0,min:+p.min||0,km:p.cat==="taxi"?(+p.km||0):0},
+      "+¥"+yen(diff(p))+" 記録しました");
+  }
+  function toast(msg){
+    $("#toastMsg").textContent = msg; $("#toast").classList.add("show");
+    clearTimeout(toastTimer); toastTimer = setTimeout(()=>$("#toast").classList.remove("show"), 3500);
+  }
+  $("#toastUndo").onclick = ()=>{
+    if (!lastAdded) return;
+    state.logs = state.logs.filter(l=>l.id!==lastAdded); lastAdded=null; save(); render();
+    $("#toast").classList.remove("show");
+  };
+
+  // sheets
+  function open(id){ $("#toast").classList.remove("show"); $(id).classList.add("open"); }
+  function closeAll(){ $$(".veil").forEach(v=>v.classList.remove("open")); }
+  $$("[data-close]").forEach(b=>b.onclick=closeAll);
+  $$(".veil").forEach(v=>v.addEventListener("click",e=>{ if(e.target===v) closeAll(); }));
+
+  function setCat(group, c){
+    $$('.catpick[data-for="'+group+'"] button').forEach(b=>b.classList.toggle("on", b.dataset.c===c));
+  }
+  function applyCatLabels(prefix, c){
+    const isTaxi = c==="taxi";
+    $(prefix+"CostLbl").textContent = isTaxi ? "タクシー代" : "出前の額";
+    $(prefix+"AltLbl").textContent = isTaxi ? "電車・バス代" : "自炊・コンビニ代";
+  }
+  function toggleTaxiOnly(sheet, c){ $$(sheet+" .taxiOnly").forEach(el=>el.classList.toggle("hidden", c!=="taxi")); }
+
+  // SKIP sheet
+  function openSkip(){
+    if (filter!=="all") skipCat = filter;
+    setCat("skip", skipCat); renderSkipPresets(); applyCatLabels("#c", skipCat); toggleTaxiOnly("#sheetSkip", skipCat);
+    ["#cName","#cCost","#cAlt","#cMin","#cKm"].forEach(s=>$(s).value=""); $("#cSave").checked=false; updatePreview();
+    $("#skipCustomBox").open = presetsFor(skipCat).length===0;
+    open("#sheetSkip");
+  }
+  function renderSkipPresets(){
+    const ps = presetsFor(skipCat);
+    $("#skipPresets").innerHTML = ps.length ? ps.map(p=>'<button class="pbtn" data-sp="'+p.id+'"><b>'+esc(p.name)+'</b><span>'+presetSub(p)+'</span></button>').join("")
+      : '<div class="empty" style="padding:8px 0">「いつもの」がまだありません</div>';
+  }
+  $('.catpick[data-for="skip"]').onclick = e=>{
+    const b = e.target.closest("button"); if(!b) return;
+    skipCat = b.dataset.c; setCat("skip",skipCat); renderSkipPresets(); applyCatLabels("#c",skipCat); toggleTaxiOnly("#sheetSkip",skipCat); updatePreview();
+  };
+  $("#skipPresets").onclick = e=>{
+    const b = e.target.closest("[data-sp]"); if(!b) return;
+    const p = state.presets.find(x=>x.id===b.dataset.sp); if(p){ closeAll(); logPreset(p); }
+  };
+  function updatePreview(){
+    const d = Math.max(0,(+$("#cCost").value||0)-(+$("#cAlt").value||0));
+    $("#cPreview").textContent = "差額 ¥"+yen(d)+" を記録します";
+  }
+  ["#cCost","#cAlt"].forEach(s=>$(s).addEventListener("input",updatePreview));
+  $("#cSubmit").onclick = ()=>{
+    const cost = +$("#cCost").value||0;
+    if (cost<=0){ $("#cCost").focus(); return; }
+    const entry = {cat:skipCat,type:"skip",name:$("#cName").value.trim()||CAT[skipCat].label,cost,alt:+$("#cAlt").value||0,min:+$("#cMin").value||0,km:skipCat==="taxi"?(+$("#cKm").value||0):0};
+    if ($("#cSave").checked) state.presets.push({id:uid(),cat:entry.cat,name:entry.name,cost:entry.cost,alt:entry.alt,min:entry.min,km:entry.km});
+    closeAll(); addLog(entry, "+¥"+yen(diff(entry))+" 記録しました");
+  };
+
+  // USED sheet
+  function openUsed(){
+    if (filter!=="all") usedCat = filter;
+    usedReason = null; setCat("used",usedCat); $$("#reasonPick button").forEach(b=>b.classList.remove("on"));
+    $("#uAmt").value = ""; setNeedEx(); open("#sheetUsed");
+  }
+  function setNeedEx(){ $("#needEx").textContent = usedCat==="taxi" ? "深夜・雨・体調・荷物" : "体調不良・忙しすぎ・来客"; }
+  $('.catpick[data-for="used"]').onclick = e=>{ const b=e.target.closest("button"); if(!b) return; usedCat=b.dataset.c; setCat("used",usedCat); setNeedEx(); };
+  $("#reasonPick").onclick = e=>{ const b=e.target.closest("button"); if(!b) return; usedReason=b.dataset.r; $$("#reasonPick button").forEach(x=>x.classList.toggle("on",x===b)); };
+  $("#uSubmit").onclick = ()=>{
+    if (!usedReason){ $("#reasonPick").animate([{transform:"translateX(-4px)"},{transform:"translateX(4px)"},{transform:"none"}],{duration:200}); return; }
+    const entry = {cat:usedCat,type:usedReason,name:CAT[usedCat].label,cost:+$("#uAmt").value||0,alt:0,min:0,km:0};
+    closeAll();
+    const mk = monthKey(now());
+    let msg;
+    if (usedReason==="need") msg = "必要な利用は正解です ✅";
+    else {
+      const monthSaved = state.logs.filter(l=>l.type==="skip" && monthKey(new Date(l.ts))===mk).reduce((a,l)=>a+diff(l),0);
+      msg = monthSaved>0 ? "大丈夫。今月はまだ ¥"+yen(monthSaved)+" 得してます" : "記録できたのがえらい。次いこう";
+    }
+    addLog(entry, msg);
+  };
+
+  // PRESET sheet
+  function openPreset(id){
+    editingId = id;
+    const p = id==="new" ? {cat: filter==="food"?"food":"taxi",name:"",cost:"",alt:"",min:"",km:""} : state.presets.find(x=>x.id===id);
+    presetCat = p.cat; setCat("preset",presetCat); applyCatLabels("#p",presetCat); toggleTaxiOnly("#sheetPreset",presetCat); setPHelp();
+    $("#peTitle").textContent = id==="new" ? "いつもを追加" : "いつもを編集";
+    $("#pName").value=p.name; $("#pCost").value=p.cost; $("#pAlt").value=p.alt; $("#pMin").value=p.min; $("#pKm").value=p.km||"";
+    $("#pDelete").classList.toggle("hidden", id==="new");
+    open("#sheetPreset");
+  }
+  function setPHelp(){
+    $("#pHelp").textContent = presetCat==="taxi"
+      ? "タクシー代は配車アプリで見た金額をそのまま入れるのが一番正確です（迎車料金・深夜割増込み）。定期券の区間なら代わりの額は0円。"
+      : "代わりの額は、自炊やコンビニで実際にかかる額。差額だけが節約になります。";
+  }
+  $('.catpick[data-for="preset"]').onclick = e=>{ const b=e.target.closest("button"); if(!b) return; presetCat=b.dataset.c; setCat("preset",presetCat); applyCatLabels("#p",presetCat); toggleTaxiOnly("#sheetPreset",presetCat); setPHelp(); };
+  $("#pSubmit").onclick = ()=>{
+    const name = $("#pName").value.trim(); const cost = +$("#pCost").value||0;
+    if (!name){ $("#pName").focus(); return; } if (cost<=0){ $("#pCost").focus(); return; }
+    const data = {cat:presetCat,name,cost,alt:+$("#pAlt").value||0,min:+$("#pMin").value||0,km:presetCat==="taxi"?(+$("#pKm").value||0):0};
+    if (editingId==="new") state.presets.push(Object.assign({id:uid()},data));
+    else Object.assign(state.presets.find(x=>x.id===editingId), data);
+    save(); closeAll(); render();
+  };
+  $("#pDelete").onclick = ()=>{
+    state.presets = state.presets.filter(x=>x.id!==editingId); save(); closeAll(); render();
+  };
+
+  // main buttons
+  $("#btnSkip").onclick = openSkip;
+  $("#btnUsed").onclick = openUsed;
+  $("#quick").onclick = e=>{
+    if (e.target.closest("#quickAdd")) return openPreset("new");
+    const b = e.target.closest("[data-p]"); if(!b) return;
+    const p = state.presets.find(x=>x.id===b.dataset.p); if(p) logPreset(p);
+  };
+  $("#heroConv").onclick = ()=>{
+    const skips = state.logs.filter(l => l.type==="skip" && (filter==="all"||l.cat===filter));
+    $("#heroConv").textContent = conversion(skips.reduce((a,l)=>a+diff(l),0), true);
+  };
+  $("#filterSeg").onclick = e=>{
+    const b = e.target.closest("button"); if(!b) return;
+    filter = b.dataset.f; $$("#filterSeg button").forEach(x=>x.classList.toggle("on",x===b)); convIdx=-1; render();
+  };
+  $("#nav").onclick = e=>{
+    const b = e.target.closest("button"); if(!b) return;
+    view = b.dataset.v; $$("#nav button").forEach(x=>x.classList.toggle("on",x===b));
+    $("#v-home").classList.toggle("hidden", view!=="home");
+    $("#v-hist").classList.toggle("hidden", view!=="hist");
+    $("#v-set").classList.toggle("hidden", view!=="set");
+    window.scrollTo(0,0);
+  };
+  $("#histList").onclick = e=>{
+    const b = e.target.closest("[data-del]"); if(!b) return;
+    state.logs = state.logs.filter(l=>l.id!==b.dataset.del); save(); render();
+  };
+  $("#presetList").onclick = e=>{ const b=e.target.closest("[data-edit]"); if(b) openPreset(b.dataset.edit); };
+  [["#sLimitFood","limitFood"],["#sLimitTaxi","limitTaxi"],["#sWeight","weight"]].forEach(([s,k])=>{
+    $(s).addEventListener("change",()=>{ const v=Math.max(0,+$(s).value||0); state.settings[k]=v; save(); render(); });
+  });
+
+  // data
+  $("#btnExport").onclick = ()=>{
+    const blob = new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+    a.download = "gamancho-backup-"+new Date().toISOString().slice(0,10)+".json"; a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  };
+  $("#btnImport").onclick = ()=>$("#fileImport").click();
+  $("#fileImport").onchange = e=>{
+    const f = e.target.files[0]; if(!f) return;
+    const r = new FileReader();
+    r.onload = ()=>{ try{ const d=JSON.parse(r.result); if(!Array.isArray(d.logs)||!Array.isArray(d.presets)) throw 0; state=d; if(!state.settings) state.settings=defaults().settings; save(); render(); toast("読み込みました"); }catch(_){ toast("読み込めないファイルです"); } };
+    r.readAsText(f); e.target.value="";
+  };
+  $("#btnReset").onclick = ()=>{
+    const b = $("#btnReset");
+    if (b.dataset.armed){ state = defaults(); save(); render(); b.textContent="すべて消去する"; delete b.dataset.armed; toast("リセットしました"); }
+    else { b.dataset.armed="1"; b.textContent="もう一度押すと消えます（元に戻せません）"; setTimeout(()=>{ b.textContent="すべて消去する"; delete b.dataset.armed; },4000); }
+  };
+
+  render();
+})();
+</script>
+</body>
+</html>
