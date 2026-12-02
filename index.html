@@ -120,6 +120,19 @@
     padding:12px 16px;border-radius:14px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:30;display:flex;gap:12px;align-items:center;width:max-content;max-width:92vw;white-space:nowrap}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
   .toast button{background:none;border:0;color:#86efac;font-weight:700;font-size:14px}
+  .warn{background:#fef3c7;color:#92400e;border-radius:12px;padding:10px 12px;font-size:13px;margin-top:10px;line-height:1.5}
+  .warn button{border:0;background:#92400e;color:#fff;border-radius:8px;padding:6px 10px;font-size:13px;font-weight:700;margin-top:6px;margin-right:6px}
+  .banner{background:#fef3c7;border:1px solid #fcd34d}
+  .banner p{margin:0 0 8px;font-size:14px;line-height:1.5;color:#78350f}
+  .banner .row{display:flex;gap:8px;flex-wrap:wrap}
+  .banner button{border:0;border-radius:10px;padding:9px 12px;font-size:13px;font-weight:700;background:#92400e;color:#fff}
+  .banner button.sub{background:#fff;color:#92400e;border:1px solid #fcd34d}
+  .opts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .opts button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:8px 12px;font-size:13px;font-weight:600}
+  .opts button.on{border-color:var(--save);background:var(--save-soft);color:var(--save)}
+  .block{border-top:1px solid var(--line);margin-top:16px;padding-top:6px}
+  .block h3{font-size:15px;margin:10px 0 0}
+  .hitem .t{cursor:pointer}
   .hidden{display:none!important}
 </style>
 </head>
@@ -137,6 +150,8 @@
       <button data-f="food">🍔 タノマナイ</button>
       <button data-f="taxi">🚕 タクラナイ</button>
     </div>
+
+    <div class="card banner hidden" id="fixBanner"></div>
 
     <div class="card hero">
       <div class="lbl" id="heroLbl">我慢したおかげで</div>
@@ -177,6 +192,8 @@
   <section id="v-set" class="hidden">
     <div class="sec-title">いつもの（ワンタップ記録に出ます）</div>
     <div class="card" id="presetList"></div>
+
+    <div class="card" style="padding:12px 18px"><button class="link" id="btnSetup">金額と記録するものを設定し直す</button></div>
 
     <div class="sec-title">ルール</div>
     <div class="card">
@@ -251,6 +268,7 @@
         <div class="taxiOnly"><label class="f">歩いた距離（km）</label><input class="i" type="number" inputmode="decimal" step="0.1" id="cKm" placeholder="1.0"></div>
       </div>
       <div class="preview" id="cPreview">差額 ¥0 を記録します</div>
+      <div class="warn hidden" id="cWarn"></div>
       <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-top:10px"><input type="checkbox" id="cSave"> 「いつもの」に追加する</label>
       <button class="btn skip full" id="cSubmit">記録する</button>
     </details>
@@ -295,9 +313,76 @@
       <div><label class="f">余分な時間（分）</label><input class="i" type="number" inputmode="numeric" id="pMin"></div>
       <div class="taxiOnly"><label class="f">歩く距離（km）</label><input class="i" type="number" inputmode="decimal" step="0.1" id="pKm"></div>
     </div>
+    <div class="warn hidden" id="pWarn"></div>
     <p class="hint" style="margin-top:10px" id="pHelp"></p>
     <button class="btn skip full" id="pSubmit">保存</button>
     <button class="ghost danger" id="pDelete">この「いつもの」を削除</button>
+    <button class="ghost" data-close>閉じる</button>
+  </div>
+</div>
+
+<!-- ===== SHEET: SETUP ===== -->
+<div class="veil" id="sheetSetup">
+  <div class="sheet">
+    <h2>最初に金額だけ決めよう</h2>
+    <p class="hint">ここで決めた金額で、1タップ記録ができるようになります。あとから設定で変えられます。</p>
+    <button class="chip" id="suFromTn" style="width:100%;margin-bottom:14px;padding:12px">📦 タノマナイを使っていた人は → 先に記録を引き継ぐ</button>
+    <b style="font-size:14px">何を減らしたい？（両方でもOK）</b>
+    <div class="catpick" id="suCats" style="margin-top:8px">
+      <button data-c="food" class="food on">🍔 出前</button>
+      <button data-c="taxi" class="taxi">🚕 タクシー</button>
+    </div>
+
+    <div class="block" id="suFood">
+      <h3>🍔 出前</h3>
+      <label class="f">出前1回でいくら払う？（送料・手数料込み）</label>
+      <input class="i" type="number" inputmode="numeric" id="suFoodCost" value="2000">
+      <label class="f">頼まなかった日は、1食いくらで済ませる？</label>
+      <div class="opts" id="suFoodOpts">
+        <button data-v="400" data-n="自炊">自炊 ¥400</button>
+        <button data-v="700" data-n="コンビニ">コンビニ ¥700</button>
+        <button data-v="1000" data-n="外食">外食 ¥1,000</button>
+        <button data-v="0" data-n="家にあるもの">家にあるもの ¥0</button>
+      </div>
+      <input class="i" type="number" inputmode="numeric" id="suFoodAlt" value="400" style="margin-top:8px">
+      <p class="hint" style="margin:6px 0 0">※ スーパーでのまとめ買いの合計ではなく、<b>1食分</b>の目安です。</p>
+      <div class="preview" id="suFoodPrev"></div>
+      <div class="warn hidden" id="suFoodWarn"></div>
+    </div>
+
+    <div class="block hidden" id="suTaxi">
+      <h3>🚕 タクシー（いちばんよく乗る区間）</h3>
+      <label class="f">区間の名前</label><input class="i" id="suTaxiName" value="家→駅">
+      <div class="row2">
+        <div><label class="f">タクシー代</label><input class="i" type="number" inputmode="numeric" id="suTaxiCost" value="1200"></div>
+        <div><label class="f">電車・バス代</label><input class="i" type="number" inputmode="numeric" id="suTaxiAlt" value="0"></div>
+      </div>
+      <div class="row2">
+        <div><label class="f">余分にかかる時間（分）</label><input class="i" type="number" inputmode="numeric" id="suTaxiMin" value="10"></div>
+        <div><label class="f">歩く距離（km）</label><input class="i" type="number" inputmode="decimal" step="0.1" id="suTaxiKm" value="1"></div>
+      </div>
+      <p class="hint" style="margin:6px 0 0">タクシー代は配車アプリで見た金額をそのまま。定期券の区間なら電車代は0円。</p>
+      <div class="preview" id="suTaxiPrev"></div>
+      <div class="warn hidden" id="suTaxiWarn"></div>
+    </div>
+
+    <button class="btn skip full" id="suSubmit">はじめる</button>
+  </div>
+</div>
+
+<!-- ===== SHEET: LOG EDIT ===== -->
+<div class="veil" id="sheetLog">
+  <div class="sheet">
+    <h2 id="leTitle">記録を直す</h2>
+    <p class="hint" id="leDate"></p>
+    <div class="row2">
+      <div><label class="f" id="leCostLbl">本来かかった額</label><input class="i" type="number" inputmode="numeric" id="leCost"></div>
+      <div><label class="f" id="leAltLbl">代わりにかかった額</label><input class="i" type="number" inputmode="numeric" id="leAlt"></div>
+    </div>
+    <div class="preview" id="lePrev"></div>
+    <div class="warn hidden" id="leWarn"></div>
+    <button class="btn skip full" id="leSubmit">保存</button>
+    <button class="ghost danger" id="leDelete">この記録を削除</button>
     <button class="ghost" data-close>閉じる</button>
   </div>
 </div>
@@ -323,18 +408,22 @@
   function defaults(){
     return {
       v:1,
-      presets:[
-        {id:uid(),cat:"food",name:"いつもの出前",cost:2200,alt:600,min:20,km:0},
-        {id:uid(),cat:"food",name:"夜食・ちょい頼み",cost:1600,alt:300,min:5,km:0},
-        {id:uid(),cat:"taxi",name:"家→駅",cost:1100,alt:0,min:10,km:1.2},
-        {id:uid(),cat:"taxi",name:"飲み会の帰り",cost:3500,alt:300,min:25,km:0.8}
-      ],
+      presets:[],
       logs:[],
       settings:{limitFood:4,limitTaxi:3,weight:60}
     };
   }
   let state = load() || defaults();
   if (!state.settings) state.settings = defaults().settings;
+  // 試作版v0.1で最初から入っていたサンプルの「いつもの」
+  const SAMPLE_SIG = ["いつもの出前|2200|600","夜食・ちょい頼み|1600|300","家→駅|1100|0","飲み会の帰り|3500|300"];
+  const isSample = p => SAMPLE_SIG.includes(p.name+"|"+p.cost+"|"+p.alt);
+  const enabledCats = () => {
+    if (state.settings.cats && state.settings.cats.length) return state.settings.cats;
+    // 未設定なら、実際に使っているものだけ表示（旧版のサンプルは数えない）
+    const used = ["food","taxi"].filter(c => state.logs.some(l=>l.cat===c) || state.presets.some(p=>p.cat===c && !isSample(p)));
+    return used.length ? used : ["food","taxi"];
+  };
 
   // ---------- helpers ----------
   const $ = s => document.querySelector(s);
@@ -376,6 +465,11 @@
   // ---------- render ----------
   function render(){
     const d = now();
+    const ec = enabledCats();
+    if (ec.length===1) filter = ec[0];
+    $("#filterSeg").classList.toggle("hidden", ec.length===1);
+    $$(".catpick:not(#suCats) button").forEach(b=>b.classList.toggle("hidden", !ec.includes(b.dataset.c)));
+    renderBanner();
     $("#monthLbl").textContent = d.getFullYear()+"年"+(d.getMonth()+1)+"月";
     const logs = state.logs.filter(l => filter==="all" || l.cat===filter);
     const skips = logs.filter(l => l.type==="skip");
@@ -396,11 +490,12 @@
     $("#cardWalk").classList.toggle("hidden", filter==="food");
 
     const mins = skips.reduce((a,l)=>a+(+l.min||0),0);
+    $("#cardHonest").classList.toggle("hidden", mins===0);
     $("#kTime").textContent = "+"+fmtMin(mins);
     $("#kWage").textContent = mins>0 ? "¥"+yen(total/(mins/60)) : "—";
 
     // quota
-    const cats = filter==="all" ? ["food","taxi"] : [filter];
+    const cats = filter==="all" ? ec : [filter];
     $("#quotaRows").innerHTML = cats.map(c=>{
       const lim = c==="food" ? +state.settings.limitFood : +state.settings.limitTaxi;
       const used = state.logs.filter(l=>l.cat===c && l.type==="slip" && monthKey(new Date(l.ts))===mk).length;
@@ -432,13 +527,36 @@
     renderQuick(); renderHistory(); renderSettings();
   }
 
-  function presetsFor(c){ return state.presets.filter(p => c==="all" || p.cat===c); }
+  function presetsFor(c){ const ec=enabledCats(); return state.presets.filter(p => ec.includes(p.cat) && (c==="all" || p.cat===c)); }
+  const zeroLogs = () => state.logs.filter(l => l.type==="skip" && (+l.alt||0) >= (+l.cost||0));
+  function renderBanner(){
+    const z = zeroLogs(), bp = state.presets.filter(p => (+p.alt||0) >= (+p.cost||0)), sp = state.presets.filter(isSample);
+    const b = $("#fixBanner");
+    if (z.length || bp.length){
+      b.innerHTML = '<p>⚠️ <b>節約が¥0になっている記録が'+z.length+'件</b>あります。「代わりの額」が出前・タクシー代より高く入っているためです（例：出前¥'+yen((z[0]||bp[0]).cost)+'、代わり¥'+yen((z[0]||bp[0]).alt)+'）。</p>'+
+        '<div class="row">'+(z.length?'<button id="fxSwap">金額を入れ替える</button>':'')+'<button class="sub" id="fxEdit">'+(z.length?'1件ずつ直す':'「いつもの」を直す')+'</button></div>';
+      b.classList.remove("hidden");
+      if ($("#fxSwap")) $("#fxSwap").onclick = swapZero;
+      $("#fxEdit").onclick = ()=> z.length ? goView("hist") : openSetup();
+    } else if (sp.length){
+      b.innerHTML = '<p>「'+esc(sp[0].name)+' ¥'+yen(sp[0].cost)+'」などは<b>サンプルの金額</b>です。自分の金額にすると、記録が正確になります。</p><div class="row"><button id="fxSetup">自分の金額にする</button></div>';
+      b.classList.remove("hidden"); $("#fxSetup").onclick = openSetup;
+    } else b.classList.add("hidden");
+  }
+  let swapBackup = null;
+  function swapZero(){
+    const z = zeroLogs(); swapBackup = z.map(l=>({id:l.id,cost:l.cost,alt:l.alt}));
+    z.forEach(l=>{ const c=l.cost; l.cost=l.alt; l.alt=c; });
+    state.presets.forEach(p=>{ if ((+p.alt||0) > (+p.cost||0)){ const c=p.cost; p.cost=p.alt; p.alt=c; } });
+    save(); lastAdded=null; render();
+    toast(z.length+"件を入れ替えました");
+  }
   function presetSub(p){
     return "差額¥"+yen(diff(p))+(p.min? " ・ +"+p.min+"分":"")+(p.cat==="taxi" && p.km? " ・ "+p.km+"km":"");
   }
   function renderQuick(){
     const ps = presetsFor(filter);
-    $("#quick").innerHTML = ps.map(p=>'<button class="chip" data-p="'+p.id+'"><span class="e">'+CAT[p.cat].emoji+'</span>'+esc(p.name)+'</button>').join("") +
+    $("#quick").innerHTML = ps.map(p=>'<button class="chip" data-p="'+p.id+'"><span class="e">'+CAT[p.cat].emoji+'</span>'+esc(p.name)+' <span style="color:var(--save)">+¥'+yen(diff(p))+'</span></button>').join("") +
       '<button class="chip" id="quickAdd">＋ いつもを追加</button>';
   }
   function renderHistory(){
@@ -447,7 +565,7 @@
     $("#histList").innerHTML = logs.map(l=>{
       const tl = l.type==="skip" ? '<span class="tag skip">我慢</span>' : l.type==="need" ? '<span class="tag need">必要だった</span>' : '<span class="tag slip">つい</span>';
       const amt = l.type==="skip" ? '<span style="color:var(--save)">+¥'+yen(diff(l))+'</span>' : (l.cost? '<span style="color:var(--sub)">¥'+yen(l.cost)+'</span>':'');
-      return '<div class="hitem"><div><div class="t">'+CAT[l.cat].emoji+" "+esc(l.name||CAT[l.cat].label)+" "+tl+'</div><div class="d">'+fmtDate(l.ts)+'</div></div>'+
+      return '<div class="hitem"><div><div class="t" data-edl="'+l.id+'">'+CAT[l.cat].emoji+" "+esc(l.name||CAT[l.cat].label)+" "+tl+'</div><div class="d">'+fmtDate(l.ts)+(l.type==="skip"?' ・ タップで金額を直す':'')+'</div></div>'+
         '<div class="amt">'+amt+'<br><button class="del" data-del="'+l.id+'">削除</button></div></div>';
     }).join("");
   }
@@ -501,6 +619,7 @@
   // SKIP sheet
   function openSkip(){
     if (filter!=="all") skipCat = filter;
+    if (!enabledCats().includes(skipCat)) skipCat = enabledCats()[0];
     setCat("skip", skipCat); renderSkipPresets(); applyCatLabels("#c", skipCat); toggleTaxiOnly("#sheetSkip", skipCat);
     ["#cName","#cCost","#cAlt","#cMin","#cKm"].forEach(s=>$(s).value=""); $("#cSave").checked=false; updatePreview();
     $("#skipCustomBox").open = presetsFor(skipCat).length===0;
@@ -522,6 +641,7 @@
   function updatePreview(){
     const d = Math.max(0,(+$("#cCost").value||0)-(+$("#cAlt").value||0));
     $("#cPreview").textContent = "差額 ¥"+yen(d)+" を記録します";
+    warnIf("#cWarn", +$("#cCost").value||0, +$("#cAlt").value||0, skipCat, "#cCost", "#cAlt", updatePreview);
   }
   ["#cCost","#cAlt"].forEach(s=>$(s).addEventListener("input",updatePreview));
   $("#cSubmit").onclick = ()=>{
@@ -535,6 +655,7 @@
   // USED sheet
   function openUsed(){
     if (filter!=="all") usedCat = filter;
+    if (!enabledCats().includes(usedCat)) usedCat = enabledCats()[0];
     usedReason = null; setCat("used",usedCat); $$("#reasonPick button").forEach(b=>b.classList.remove("on"));
     $("#uAmt").value = ""; setNeedEx(); open("#sheetUsed");
   }
@@ -563,6 +684,7 @@
     $("#peTitle").textContent = id==="new" ? "いつもを追加" : "いつもを編集";
     $("#pName").value=p.name; $("#pCost").value=p.cost; $("#pAlt").value=p.alt; $("#pMin").value=p.min; $("#pKm").value=p.km||"";
     $("#pDelete").classList.toggle("hidden", id==="new");
+    pCheck();
     open("#sheetPreset");
   }
   function setPHelp(){
@@ -571,6 +693,8 @@
       : "代わりの額は、自炊やコンビニで実際にかかる額。差額だけが節約になります。";
   }
   $('.catpick[data-for="preset"]').onclick = e=>{ const b=e.target.closest("button"); if(!b) return; presetCat=b.dataset.c; setCat("preset",presetCat); applyCatLabels("#p",presetCat); toggleTaxiOnly("#sheetPreset",presetCat); setPHelp(); };
+  function pCheck(){ warnIf("#pWarn", +$("#pCost").value||0, +$("#pAlt").value||0, presetCat, "#pCost", "#pAlt", pCheck); }
+  ["#pCost","#pAlt"].forEach(x=>$(x).addEventListener("input", pCheck));
   $("#pSubmit").onclick = ()=>{
     const name = $("#pName").value.trim(); const cost = +$("#pCost").value||0;
     if (!name){ $("#pName").focus(); return; } if (cost<=0){ $("#pCost").focus(); return; }
@@ -599,6 +723,13 @@
     const b = e.target.closest("button"); if(!b) return;
     filter = b.dataset.f; $$("#filterSeg button").forEach(x=>x.classList.toggle("on",x===b)); convIdx=-1; render();
   };
+  function goView(v){
+    view = v; $$("#nav button").forEach(x=>x.classList.toggle("on",x.dataset.v===v));
+    $("#v-home").classList.toggle("hidden", view!=="home");
+    $("#v-hist").classList.toggle("hidden", view!=="hist");
+    $("#v-set").classList.toggle("hidden", view!=="set");
+    window.scrollTo(0,0);
+  }
   $("#nav").onclick = e=>{
     const b = e.target.closest("button"); if(!b) return;
     view = b.dataset.v; $$("#nav button").forEach(x=>x.classList.toggle("on",x===b));
@@ -608,6 +739,7 @@
     window.scrollTo(0,0);
   };
   $("#histList").onclick = e=>{
+    const ed = e.target.closest("[data-edl]"); if (ed){ openLogEdit(ed.dataset.edl); return; }
     const b = e.target.closest("[data-del]"); if(!b) return;
     state.logs = state.logs.filter(l=>l.id!==b.dataset.del); save(); render();
   };
@@ -691,7 +823,108 @@
     else { b.dataset.armed="1"; b.textContent="もう一度押すと消えます（元に戻せません）"; setTimeout(()=>{ b.textContent="すべて消去する"; delete b.dataset.armed; },4000); }
   };
 
+  // ---------- 金額チェック（代わりの方が高いと節約0円） ----------
+  function warnIf(box, cost, alt, cat, costSel, altSel, after){
+    const w = $(box);
+    if (cost>0 && alt>=cost){
+      const what = cat==="taxi" ? "タクシー代" : "出前の額";
+      w.innerHTML = "⚠️ 代わりの額（¥"+yen(alt)+"）が"+what+"（¥"+yen(cost)+"）以上なので、節約は¥0になります。"+
+        (cat==="food" ? "<br>自炊は<b>1食分</b>の額で入れてください。" : "")+"<br><button type=\"button\">金額を入れ替える</button>";
+      w.classList.remove("hidden");
+      w.querySelector("button").onclick = ()=>{ $(costSel).value = alt; $(altSel).value = cost; after(); };
+    } else w.classList.add("hidden");
+  }
+
+  // ---------- 最初の設定 ----------
+  let suCats = ["food"];
+  function openSetup(){
+    suCats = state.settings.cats ? state.settings.cats.slice() : [...new Set(state.presets.filter(p=>!isSample(p)).map(p=>p.cat).concat(state.logs.map(l=>l.cat)))];
+    if (!suCats.length) suCats = ["food"];
+    const f = state.presets.find(p=>p.cat==="food" && !isSample(p) && p.alt<p.cost);
+    const t = state.presets.find(p=>p.cat==="taxi" && !isSample(p) && p.alt<p.cost);
+    if (f){ $("#suFoodCost").value=f.cost; $("#suFoodAlt").value=f.alt; }
+    if (t){ $("#suTaxiName").value=t.name; $("#suTaxiCost").value=t.cost; $("#suTaxiAlt").value=t.alt; $("#suTaxiMin").value=t.min; $("#suTaxiKm").value=t.km; }
+    suDraw(); open("#sheetSetup");
+  }
+  function suDraw(){
+    $$("#suCats button").forEach(b=>b.classList.toggle("on", suCats.includes(b.dataset.c)));
+    $("#suFood").classList.toggle("hidden", !suCats.includes("food"));
+    $("#suTaxi").classList.toggle("hidden", !suCats.includes("taxi"));
+    const fc=+$("#suFoodCost").value||0, fa=+$("#suFoodAlt").value||0;
+    $("#suFoodPrev").textContent = "→ 出前を1回我慢すると +¥"+yen(Math.max(0,fc-fa));
+    $$("#suFoodOpts button").forEach(b=>b.classList.toggle("on", +b.dataset.v===fa));
+    warnIf("#suFoodWarn", fc, fa, "food", "#suFoodCost", "#suFoodAlt", suDraw);
+    const tc=+$("#suTaxiCost").value||0, ta=+$("#suTaxiAlt").value||0;
+    $("#suTaxiPrev").textContent = "→ 1回乗らないと +¥"+yen(Math.max(0,tc-ta));
+    warnIf("#suTaxiWarn", tc, ta, "taxi", "#suTaxiCost", "#suTaxiAlt", suDraw);
+  }
+  $("#suCats").onclick = e=>{
+    const b = e.target.closest("button"); if(!b) return;
+    const c = b.dataset.c;
+    if (suCats.includes(c)){ if (suCats.length>1) suCats = suCats.filter(x=>x!==c); }
+    else suCats.push(c);
+    suDraw();
+  };
+  $("#suFoodOpts").onclick = e=>{ const b=e.target.closest("button"); if(!b) return; $("#suFoodAlt").value=b.dataset.v; suDraw(); };
+  $("#sheetSetup").addEventListener("input", suDraw);
+  $("#suSubmit").onclick = ()=>{
+    const fc=+$("#suFoodCost").value||0, fa=+$("#suFoodAlt").value||0, tc=+$("#suTaxiCost").value||0, ta=+$("#suTaxiAlt").value||0;
+    if (suCats.includes("food") && (fc<=0 || fa>=fc)){ $("#suFoodCost").focus(); return; }
+    if (suCats.includes("taxi") && (tc<=0 || ta>=tc)){ $("#suTaxiCost").focus(); return; }
+    // サンプルと、節約0円になる「いつもの」は入れ替える
+    state.presets = state.presets.filter(p => !isSample(p) && (+p.alt||0) < (+p.cost||0));
+    if (suCats.includes("food")){
+      const n = $$("#suFoodOpts button").find(b=>+b.dataset.v===fa);
+      const name = "出前→"+(n ? n.dataset.n : "代わりの食事");
+      state.presets = state.presets.filter(p => !(p.cat==="food" && (p.name===name || (p.cost===fc && p.alt===fa))));
+      state.presets.unshift({id:uid(),cat:"food",name,cost:fc,alt:fa,min:0,km:0});
+    }
+    if (suCats.includes("taxi")){
+      const name = $("#suTaxiName").value.trim() || "いつもの区間";
+      state.presets = state.presets.filter(p => !(p.cat==="taxi" && p.name===name));
+      state.presets.push({id:uid(),cat:"taxi",name,cost:tc,alt:ta,min:+$("#suTaxiMin").value||0,km:+$("#suTaxiKm").value||0});
+    }
+    state.settings.cats = suCats.slice();
+    filter = "all"; $$("#filterSeg button").forEach(x=>x.classList.toggle("on",x.dataset.f==="all"));
+    save(); closeAll(); goView("home"); render();
+    toast("準備OK！下のボタンで記録できます");
+  };
+  $("#btnSetup").onclick = openSetup;
+  $("#suFromTn").onclick = ()=>{ closeAll(); goView("set"); setTimeout(()=>$("#tnPaste").scrollIntoView({block:"center"}),50); };
+
+  // ---------- 記録の修正 ----------
+  let editLogId = null;
+  function openLogEdit(id){
+    const l = state.logs.find(x=>x.id===id); if(!l) return;
+    editLogId = id;
+    $("#leTitle").textContent = CAT[l.cat].emoji+" "+(l.name||CAT[l.cat].label);
+    $("#leDate").textContent = fmtDate(l.ts);
+    $("#leCostLbl").textContent = l.cat==="taxi" ? "タクシー代" : "出前の額";
+    $("#leAltLbl").textContent = l.type==="skip" ? (l.cat==="taxi" ? "電車・バス代" : "代わりの1食") : "（使わない）";
+    $("#leAlt").parentElement.classList.toggle("hidden", l.type!=="skip");
+    $("#leCost").value = l.cost||""; $("#leAlt").value = l.alt||0;
+    leDraw(); open("#sheetLog");
+  }
+  function leDraw(){
+    const l = state.logs.find(x=>x.id===editLogId); if(!l) return;
+    const c=+$("#leCost").value||0, a=+$("#leAlt").value||0;
+    $("#lePrev").textContent = l.type==="skip" ? "差額 +¥"+yen(Math.max(0,c-a)) : "使った額 ¥"+yen(c);
+    $("#lePrev").classList.toggle("hidden", false);
+    if (l.type==="skip") warnIf("#leWarn", c, a, l.cat, "#leCost", "#leAlt", leDraw); else $("#leWarn").classList.add("hidden");
+  }
+  ["#leCost","#leAlt"].forEach(x=>$(x).addEventListener("input", leDraw));
+  $("#leSubmit").onclick = ()=>{
+    const l = state.logs.find(x=>x.id===editLogId); if(!l) return;
+    l.cost = +$("#leCost").value||0; if (l.type==="skip") l.alt = +$("#leAlt").value||0;
+    save(); closeAll(); render(); toast("直しました");
+  };
+  $("#leDelete").onclick = ()=>{
+    state.logs = state.logs.filter(x=>x.id!==editLogId); save(); closeAll(); render(); toast("削除しました");
+  };
+
   render();
+  // 初めて開いた人（または旧版のサンプルのままの人）には最初の設定を出す
+  if (!state.settings.cats && !state.logs.length) openSetup();
 })();
 </script>
 </body>
