@@ -203,6 +203,8 @@
     <div class="sec-title">データ</div>
     <div class="card">
       <div class="srow"><span>この端末だけに保存されています</span></div>
+      <div class="srow"><button class="link" id="btnCopy">データをコピー（LINEなどで送れます）</button></div>
+      <textarea id="copyBox" class="i hidden" rows="3" style="font-size:12px;margin:8px 0" readonly></textarea>
       <div class="srow"><button class="link" id="btnExport">バックアップを書き出す</button></div>
       <div class="srow"><button class="link" id="btnImport">バックアップを読み込む</button><input type="file" id="fileImport" accept="application/json" class="hidden"></div>
       <div class="srow"><button class="link danger" id="btnReset">すべて消去する</button></div>
@@ -621,7 +623,12 @@
     a.download = "gamancho-backup-"+new Date().toISOString().slice(0,10)+".json"; a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   };
-  $("#btnImport").onclick = ()=>$("#fileImport").click();
+  $("#btnCopy").onclick = async ()=>{
+    const s = JSON.stringify({app:"gamancho", ...state});
+    try { await navigator.clipboard.writeText(s); toast("コピーしました。LINEに貼って送れます"); }
+    catch(e){ const b=$("#copyBox"); b.value=s; b.classList.remove("hidden"); b.select(); toast("下の欄を長押ししてコピーしてください"); }
+  };
+  $("#btnImport").onclick =()=>$("#fileImport").click();
   $("#fileImport").onchange = e=>{
     const f = e.target.files[0]; if(!f) return;
     const r = new FileReader();
