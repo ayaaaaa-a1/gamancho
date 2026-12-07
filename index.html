@@ -557,7 +557,8 @@
   function renderQuick(){
     const ps = presetsFor(filter);
     $("#quick").innerHTML = ps.map(p=>'<button class="chip" data-p="'+p.id+'"><span class="e">'+CAT[p.cat].emoji+'</span>'+esc(p.name)+' <span style="color:var(--save)">+¥'+yen(diff(p))+'</span></button>').join("") +
-      '<button class="chip" id="quickAdd">＋ いつもを追加</button>';
+      '<button class="chip" id="quickAdd">＋ いつもを追加</button>' +
+      (enabledCats().includes("taxi") ? '' : '<button class="chip" id="quickTaxi">＋ 🚕 タクシーも記録する</button>');
   }
   function renderHistory(){
     const logs = [...state.logs].sort((a,b)=>b.ts-a.ts);
@@ -712,6 +713,7 @@
   $("#btnUsed").onclick = openUsed;
   $("#quick").onclick = e=>{
     if (e.target.closest("#quickAdd")) return openPreset("new");
+    if (e.target.closest("#quickTaxi")){ openSetup(); if (!suCats.includes("taxi")) suCats.push("taxi"); suDraw(); return; }
     const b = e.target.closest("[data-p]"); if(!b) return;
     const p = state.presets.find(x=>x.id===b.dataset.p); if(p) logPreset(p);
   };
